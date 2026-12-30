@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RDM SMA Al Fath</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #eef2f7 0%, #dbe7f5 100%); min-height: 100vh; }
+    .glass { background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, 0.6); }
+  </style>
+</head>
+<body class="text-slate-800">
+  <!-- Login View -->
+  <div id="loginView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="glass rounded-3xl shadow-xl p-8 w-full max-w-md">
+      <div class="text-center mb-6">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-900 text-white flex items-center justify-center font-bold text-xl">RDM</div>
+        <h1 class="text-2xl font-bold text-slate-900">SMA Al Fath</h1>
+        <p class="text-sm text-slate-500">Rapor Digital Madrasah / Sekolah</p>
+      </div>
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username</label>
+          <input id="username" type="text" required placeholder="Contoh: admin / silahtur / dewi" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/80 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Password</label>
+          <input id="password" type="password" required placeholder="Password" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-white/80 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div id="loginError" class="hidden text-xs text-red-600 bg-red-50 border border-red-200 rounded-xl p-3"></div>
+        <button type="submit" id="loginBtn" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-semibold hover:bg-slate-800 transition">Masuk</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App View -->
+  <div id="appView" class="hidden max-w-6xl mx-auto p-4 md:p-6">
+    <header class="glass rounded-2xl p-4 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+      <div>
+        <h2 class="text-lg font-bold text-slate-900">RDM SMA Al Fath</h2>
+        <p id="userInfo" class="text-xs text-slate-500"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="loadData()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-200 hover:bg-slate-50">Refresh</button>
+        <button onclick="logout()" class="px-3 py-1.5 text-xs font-semibold rounded-xl bg-red-600 text-white hover:bg-red-700">Keluar</button>
+      </div>
+    </header>
+
+    <!-- Nav Tabs -->
+    <nav class="flex flex-wrap gap-2 mb-5">
+      <button data-tab="nilai" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white">Input Nilai</button>
+      <button data-tab="siswa" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold glass text-slate-700">Data Siswa</button>
+      <button data-tab="jadwal" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold glass text-slate-700">Jadwal</button>
+    </nav>
+
+    <!-- Tab: Input Nilai -->
+    <section id="tab-nilai" class="glass rounded-2xl p-5 shadow-sm">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <select id="filterKelas" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"></select>
+        <select id="filterMapel" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm"></select>
+        <select id="filterSemester" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm">
+          <option value="GANJIL">Semester Ganjil</option>
+          <option value="GENAP">Semester Genap</option>
+        </select>
+        <input id="filterTA" type="text" value="2026-2027" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm" placeholder="Tahun Ajaran" />
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="py-2 pr-2">NISN</th>
+              <th class="py-2 pr-2">Nama Siswa</th>
+              <th class="py-2 px-1 w-20 text-center">Tugas</th>
+              <th class="py-2 px-1 w-20 text-center">UTS</th>
+              <th class="py-2 px-1 w-20 text-center">UAS</th>
+              <th class="py-2 px-1 text-center">Akhir</th>
+              <th class="py-2 pl-2">Deskripsi</th>
+            </tr>
+          </thead>
+          <tbody id="nilaiTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+      <div class="mt-4 flex justify-end">
+        <button id="saveNilaiBtn" onclick="saveNilai()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800">Simpan Nilai</button>
+      </div>
+    </section>
+
+    <!-- Tab: Data Siswa -->
+    <section id="tab-siswa" class="hidden glass rounded-2xl p-5 shadow-sm">
+      <div class="mb-3 flex justify-between items-center gap-2">
+        <input id="searchSiswa" oninput="renderSiswa()" type="text" placeholder="Cari nama / NISN..." class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm w-full max-w-xs" />
+        <span id="siswaCount" class="text-xs text-slate-500"></span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="py-2">Kelas</th>
+              <th class="py-2">NISN</th>
+              <th class="py-2">Nama</th>
+              <th class="py-2">L/P</th>
+              <th class="py-2">Alamat</th>
+            </tr>
+          </thead>
+          <tbody id="siswaTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab: Jadwal -->
+    <section id="tab-jadwal" class="hidden glass rounded-2xl p-5 shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left">
+          <thead class="text-xs uppercase text-slate-500 border-b border-slate-200">
+            <tr>
+              <th class="py-2">Hari</th>
+              <th class="py-2">Jam</th>
+              <th class="py-2">Kelas</th>
+              <th class="py-2">Mapel</th>
+              <th class="py-2">Guru</th>
+            </tr>
+          </thead>
+          <tbody id="jadwalTableBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbz_qhNdkDBKxn67gUUO6LGdXy8bxfyCv57BPDFKn4p7r6GFJpCnKUO6SgGIGOcSMe4/exec';
+
+    let state = { user: null, siswa: [], jadwal: [], nilai: [] };
+
+    async function api(payload) {
+      const res = await fetch(GAS_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('loginBtn');
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
+      btn.textContent = 'Memeriksa...';
+      btn.disabled = true;
+      try {
+        const res = await api({
+          action: 'login',
+          username: document.getElementById('username').value,
+          password: document.getElementById('password').value
+        });
+        if (!res.ok) throw new Error(res.error || 'Login gagal');
+        state.user = res.user;
+        localStorage.setItem('rdm_user', JSON.stringify(res.user));
+        showApp();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.textContent = 'Masuk';
+        btn.disabled = false;
+      }
+    });
+
+    function logout() {
+      localStorage.removeItem('rdm_user');
+      state.user = null;
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    async function showApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      const u = state.user;
+      document.getElementById('userInfo').textContent =
+        `${u.nama} • ${u.role}` + (u.wali_kelas && u.wali_kelas !== '-' ? ` (Wali Kelas ${u.wali_kelas})` : '');
+      await loadData();
+    }
+
+    async function loadData() {
+      const res = await api({ action: 'getData' });
+      if (!res.ok) return alert(res.error || 'Gagal memuat data');
+      state.siswa = res.siswa || [];
+      state.jadwal = res.jadwal || [];
+      state.nilai = res.nilai || [];
+      setupFilters();
+      renderNilai();
+      renderSiswa();
+      renderJadwal();
+    }
+
+    function setupFilters() {
+      const u = state.user;
+      let myJadwal = state.jadwal;
+      if (u.role === 'GURU' && u.kode_guru && u.kode_guru !== '-') {
+        myJadwal = state.jadwal.filter(j => j.KODE_GURU === u.kode_guru);
+      }
+      const kelasSet = new Set(u.role === 'WALI' && u.wali_kelas !== '-' ? [u.wali_kelas] : state.siswa.map(s => s.KELAS));
+      const mapelSet = new Set(myJadwal.map(j => j.MAPEL).filter(m => m && m !== 'Upacara' && m !== 'Apel Pagi'));
+
+      const fk = document.getElementById('filterKelas');
+      const fm = document.getElementById('filterMapel');
+      fk.innerHTML = [...kelasSet].map(k => `<option value="${k}">Kelas ${k}</option>`).join('');
+      fm.innerHTML = [...mapelSet].map(m => `<option value="${m}">${m}</option>`).join('');
+      fk.onchange = renderNilai;
+      fm.onchange = renderNilai;
+      document.getElementById('filterSemester').onchange = renderNilai;
+      document.getElementById('filterTA').onchange = renderNilai;
+    }
+
+    function renderNilai() {
+      const kelas = document.getElementById('filterKelas').value;
+      const mapel = document.getElementById('filterMapel').value;
+      const sem = document.getElementById('filterSemester').value;
+      const ta = document.getElementById('filterTA').value.trim();
+
+      const siswaKelas = state.siswa.filter(s => s.KELAS === kelas);
+      const tbody = document.getElementById('nilaiTableBody');
+      tbody.innerHTML = siswaKelas.map(s => {
+        const existing = state.nilai.find(n =>
+          n.KELAS === kelas && n.NISN === s.NISN && n.MAPEL === mapel &&
+          n.SEMESTER === sem && n.TAHUN_AJARAN === ta
+        ) || {};
+        return `
+          <tr data-nisn="${s.NISN}" data-nama="${s.NAMA}">
+            <td class="py-2 pr-2 text-xs text-slate-500">${s.NISN}</td>
+            <td class="py-2 pr-2 font-medium">${s.NAMA}</td>
+            <td class="py-2 px-1"><input type="number" min="0" max="100" value="${existing.NILAI_TUGAS || ''}" class="n-tugas w-full text-center border rounded-lg py-1" /></td>
+            <td class="py-2 px-1"><input type="number" min="0" max="100" value="${existing.NILAI_UTS || ''}" class="n-uts w-full text-center border rounded-lg py-1" /></td>
+            <td class="py-2 px-1"><input type="number" min="0" max="100" value="${existing.NILAI_UAS || ''}" class="n-uas w-full text-center border rounded-lg py-1" /></td>
+            <td class="py-2 px-1 text-center font-semibold text-slate-900">${existing.NILAI_AKHIR || '-'}</td>
+            <td class="py-2 pl-2"><input type="text" value="${existing.DESKRIPSI_CAPAIAN || ''}" placeholder="Catatan capaian" class="n-desk w-full border rounded-lg px-2 py-1 text-xs" /></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function saveNilai() {
+      const btn = document.getElementById('saveNilaiBtn');
+      btn.textContent = 'Menyimpan...';
+      btn.disabled = true;
+      const kelas = document.getElementById('filterKelas').value;
+      const mapel = document.getElementById('filterMapel').value;
+      const sem = document.getElementById('filterSemester').value;
+      const ta = document.getElementById('filterTA').value.trim();
+      const rows = [...document.querySelectorAll('#nilaiTableBody tr')];
+      const records = rows.map(tr => ({
+        SEMESTER: sem,
+        TAHUN_AJARAN: ta,
+        KELAS: kelas,
+        NISN: tr.dataset.nisn,
+        NAMA_SISWA: tr.dataset.nama,
+        MAPEL: mapel,
+        KODE_GURU: state.user.kode_guru || '-',
+        NILAI_TUGAS: tr.querySelector('.n-tugas').value,
+        NILAI_UTS: tr.querySelector('.n-uts').value,
+        NILAI_UAS: tr.querySelector('.n-uas').value,
+        DESKRIPSI_CAPAIAN: tr.querySelector('.n-desk').value
+      })).filter(r => r.NILAI_TUGAS !== '' || r.NILAI_UTS !== '' || r.NILAI_UAS !== '');
+
+      try {
+        const res = await api({ action: 'saveNilai', records });
+        if (!res.ok) throw new Error(res.error || 'Gagal menyimpan');
+        alert(`Berhasil menyimpan ${res.saved} data nilai.`);
+        await loadData();
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        btn.textContent = 'Simpan Nilai';
+        btn.disabled = false;
+      }
+    }
+
+    function renderSiswa() {
+      const q = (document.getElementById('searchSiswa').value || '').toLowerCase();
+      let list = state.siswa;
+      if (state.user.role === 'WALI' && state.user.wali_kelas !== '-') {
+        list = list.filter(s => s.KELAS === state.user.wali_kelas);
+      }
+      if (q) list = list.filter(s => s.NAMA.toLowerCase().includes(q) || s.NISN.includes(q));
+      document.getElementById('siswaCount').textContent = `${list.length} siswa`;
+      document.getElementById('siswaTableBody').innerHTML = list.map(s => `
+        <tr>
+          <td class="py-2 font-semibold">${s.KELAS}</td>
+          <td class="py-2 text-xs text-slate-500">${s.NISN}</td>
+          <td class="py-2">${s.NAMA}</td>
+          <td class="py-2">${s.JK}</td>
+          <td class="py-2 text-xs text-slate-600">${s.ALAMAT_LENGKAP}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderJadwal() {
+      let list = state.jadwal;
+      if (state.user.role === 'GURU' && state.user.kode_guru !== '-') {
+        list = list.filter(j => j.KODE_GURU === state.user.kode_guru);
+      }
+      document.getElementById('jadwalTableBody').innerHTML = list.map(j => `
+        <tr>
+          <td class="py-2 font-medium">${j.HARI}</td>
+          <td class="py-2 text-xs text-slate-500">${j.JAM}</td>
+          <td class="py-2">${j.KELAS}</td>
+          <td class="py-2">${j.MAPEL}</td>
+          <td class="py-2 text-xs text-slate-600">${j.NAMA_GURU}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold glass text-slate-700';
+        });
+        btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold bg-slate-900 text-white';
+        ['nilai', 'siswa', 'jadwal'].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab);
+        });
+      });
+    });
+
+    const saved = localStorage.getItem('rdm_user');
+    if (saved) {
+      state.user = JSON.parse(saved);
+      showApp();
+    }
+  </script>
+</body>
+</html>
